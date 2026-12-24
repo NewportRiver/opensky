@@ -45,7 +45,13 @@ function focusData(value, token) {
   return {
     window,
     frame: box(value.frame),
-    field: at ? { id: field.id, ...at } : null,
+    field: at
+      ? {
+          id: field.id,
+          ...at,
+          ...(value.secure !== undefined && { secure: !!value.secure }),
+        }
+      : null,
   };
 }
 

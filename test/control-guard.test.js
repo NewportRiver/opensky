@@ -2,7 +2,13 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { validate } = require("../app/commands");
 const { Guard, needsReview } = require("../app/controls/guard");
-const { controlMap, hints, hit, cleanName } = require("../app/controls/map");
+const {
+  controlMap,
+  focusData,
+  hints,
+  hit,
+  cleanName,
+} = require("../app/controls/map");
 const { Access } = require("../app/controls/platform");
 const {
   saveConfig,
@@ -494,6 +500,43 @@ test("a background button cannot borrow the pointer when it lacks InvokePattern"
     /Paused/,
   );
   assert.deepEqual(events, ["ask", "press"]);
+});
+
+test("typing into a password field pauses before any key is sent", async () => {
+  const { guard, events } = setup();
+  guard.access.focus = () => ({
+    window: "private-window",
+    frame: { ...bounds },
+    field: {
+      id: "opaque-field",
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 40,
+      secure: true,
+    },
+  });
+  await assert.rejects(
+    guard.before({ action: "type", text: "secret" }, noop),
+    /password field/i,
+  );
+  assert.deepEqual(events, []);
+});
+
+test("focusData carries a helper-reported secure flag onto the field", () => {
+  const token = () => true;
+  const value = {
+    window: "private-window",
+    frame: { x: 0, y: 0, width: 1200, height: 800 },
+    field: { id: "opaque-field", x: 100, y: 100, width: 200, height: 40 },
+    secure: true,
+  };
+  assert.equal(focusData(value, token).field.secure, true);
+  const plain = focusData({ ...value, secure: false }, token);
+  assert.equal(plain.field.secure, false);
+  // A helper that never reported it: the key stays off the wire.
+  const old = { window: value.window, frame: value.frame, field: value.field };
+  assert.equal(focusData(old, token).field.secure, undefined);
 });
 
 test("a reviewed pointer-only button stays bound to the foreground through dispatch", async () => {

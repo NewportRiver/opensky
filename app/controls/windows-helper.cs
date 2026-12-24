@@ -44,6 +44,7 @@ public sealed class Place {
 
 public sealed class FocusInfo {
   public string window;
+  public bool secure;
   public Place frame, field, outer, visible;
 }
 
@@ -129,8 +130,8 @@ public sealed class ActiveWindow {
       IsWindowVisible(handle) && IsWindowEnabled(handle) && !IsIconic(handle);
   }
 
-  // Which control gets the keys. Only an opaque ID and a place. Its name, kind
-  // and text are never asked for.
+  // Which control gets the keys. Only an opaque ID, a place, and whether it
+  // is a password field. Its name and text are never asked for.
   public static FocusInfo Focus(int self) {
     var view = new ActiveWindow(self);
     var info = new FocusInfo {
@@ -143,6 +144,7 @@ public sealed class ActiveWindow {
         var field = Place.From(element.Current.BoundingRectangle);
         if (field != null) {
           field.id = Identity(element, view.window);
+          info.secure = element.Current.IsPassword;
           info.field = field;
         }
       }

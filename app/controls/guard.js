@@ -423,7 +423,8 @@ class Guard {
     this.backgroundAnchor = item.target.at;
     return item;
   }
-  // Who would get a key now. Only an opaque ID and a place, never a name or text.
+  // Who would get a key now. Only an opaque ID, a place, and whether it is a
+  // password field. Never a name or text.
   async focused() {
     const bounds = this.access.focus && this.bounds();
     const hands = this.hands();
@@ -438,7 +439,11 @@ class Guard {
       source,
       ...hands,
       frame: place(at.frame, screen),
-      field: field && { id: field.id, ...place(field, screen) },
+      field: field && {
+        id: field.id,
+        ...(field.secure !== undefined && { secure: !!field.secure }),
+        ...place(field, screen),
+      },
     };
   }
   // The same, for a picture that was just taken.
@@ -779,6 +784,13 @@ class Guard {
       ? await (observation ? observation.focus : this.focusedIn())
       : null;
     signal.throwIfAborted();
+    // Keys that would land in a password field stop here, before anyone is
+    // asked. The field never says what it holds, and a secret going in has
+    // to be a decision the person makes, not a side effect of focus.
+    if (step.action === "type" && seen?.field?.secure)
+      throw Error(
+        "Paused · The focused field is a password field. Ask before typing into it.",
+      );
     if (!observation && !this.observation)
       this.observation = { frame, map: null, focus: seen };
     // A saved sequence can outlive the connection for which someone
