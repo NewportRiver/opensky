@@ -100,6 +100,7 @@ const {
 } = require("./window-only");
 const { computerCheck, desktopCommand } = require("./diagnostics");
 const { DebugLogger } = require("./debug-logger");
+const { ScreenCapture } = require("./screen-capture");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
@@ -276,6 +277,11 @@ let config = {},
   shortcut,
   barReady = false,
   startedAtLogin = false;
+  
+// Global instances for Skydive-like features
+let screenCapture = null;
+let debugLogger = null;
+
 let toBar = (...message) => bar.webContents.send(...message);
 const ui = (name, data) => bar && !bar.isDestroyed() && toBar("ui", name, data);
 // What the menu says while something happens.
@@ -3394,6 +3400,42 @@ handle("openDebugLog", async () => {
   await shell.openPath(logPath);
 });
 
+// Screen capture IPC handlers for Skydive-like functionality
+handle("startScreenCapture", async (intervalMs = 100) => {
+  if (!screenCapture) {
+    throw Error("Screen capture not initialized");
+  }
+  
+  await screenCapture.start(intervalMs);
+  return { success: true, message: `Screen capture started at ${intervalMs}ms intervals` };
+});
+
+handle("stopScreenCapture", () => {
+  if (!screenCapture) {
+    throw Error("Screen capture not initialized");
+  }
+  
+  screenCapture.stop();
+  return { success: true, message: "Screen capture stopped" };
+});
+
+handle("captureScreenFrame", async () => {
+  if (!screenCapture) {
+    throw Error("Screen capture not initialized");
+  }
+  
+  const imageData = await screenCapture.captureFrame();
+  return { success: true, imageData };
+});
+
+handle("getScreenCaptureStats", () => {
+  if (!screenCapture) {
+    throw Error("Screen capture not initialized");
+  }
+  
+  return screenCapture.getStats();
+});
+
 const links = {
   openai: "https://platform.openai.com/api-keys",
   google: "https://aistudio.google.com/apikey",
@@ -4212,7 +4254,7 @@ else
         
         // Now initialize the actual debug logger
         const dataDir = app.getPath("userData");
-        const debugLogger = new DebugLogger(dataDir);
+        debugLogger = new DebugLogger(dataDir);
         
         if (config.debugLogging) {
             console.log(`[DEBUG] Enabling debug logging...`);
@@ -4222,6 +4264,22 @@ else
         } else {
             console.log(`[DEBUG] Debug logging NOT enabled (config.debugLogging is false/undefined)`);
         }
+
+        // Initialize screen capture for Skydive-like functionality
+        screenCapture = new ScreenCapture(dataDir);
+        
+        // Check if screen capture is available (non-blocking check)
+        ScreenCapture.isAvailable().then(captureAvailable => {
+            console.log(`[ScreenCapture] Available: ${captureAvailable}`);
+            
+            if (captureAvailable && config.spatialMemory) {
+                // Start continuous capture at 10 FPS (100ms intervals)
+                screenCapture.start(100);
+                console.log(`[ScreenCapture] Started continuous capture`);
+            }
+        }).catch(err => {
+            console.error('[ScreenCapture] Availability check failed:', err);
+        });
         
     } catch (initError) {
         // If anything goes wrong, write the error to all diagnostic locations
