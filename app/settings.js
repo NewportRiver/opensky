@@ -231,10 +231,12 @@ const pages = {
           prefs.startAtLogin,
           attempt((on) => sky.invoke("startAtLogin", on).then(applyPrefs)),
         ),
-      section("more", tr("More"), "", {
-        value: tr("Version {version}", { version: prefs.version }),
-        detail: tr("NewportRiver OpenSky Fork • v{version} • github.com/NewportRiver/opensky", { version: prefs.version }),
-      }),
+      section(
+        "more", 
+        tr("More"),
+        tr("NewportRiver OpenSky Fork • v{version} • github.com/NewportRiver/opensky", { version: prefs.version }),
+        { value: tr("Version {version}", { version: prefs.version }) }
+      ),
       // NewportRiver Enhancement Settings
       section(
         "enhancements",
