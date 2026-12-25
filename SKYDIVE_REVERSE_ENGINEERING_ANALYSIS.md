@@ -13,20 +13,32 @@ Skydive is a **native WinUI 3 application** (not Electron/WebView) that provides
 
 ---
 
-## 📊 Binary Analysis Results
+## 🔍 Binary Analysis Results (Updated)
 
-### Executable Information
-- **File**: Skydive.exe
-- **Size**: 13,391,664 bytes (12.77 MB)
-- **Type**: Native Win32/Win64 executable (NOT .NET managed code)
-- **PE Header Offset**: 0x138
-- **Architecture**: x64
+### Confirmed Technologies from String Analysis
+✅ **DirectX/DXGI**: `IDirect3D11CaptureFramePool`, `CreateDXGIFactory` - Modern screen capture  
+✅ **Audio Recording**: `AudioRecord`, microphone references  
+✅ **AI Integration**: Model inference transport, model speed settings  
+✅ **Network**: WebSocket + HTTP communication channels  
+✅ **WebRTC**: Present in binary (contrary to initial assessment)  
+✅ **WinUI 3**: XAML-based UI framework confirmed
 
-### Key Findings
-✅ **Native Performance**: Compiled C++/WinUI code for low latency  
-✅ **No WebRTC/LiveKit**: Unlike macOS version, Windows uses native screen capture  
-✅ **DirectX Integration**: Uses DwmSceneI.dll for Desktop Window Manager integration  
-✅ **WinUI 3 Framework**: Modern XAML-based UI with Composition rendering
+### Key Implications for OpenSky
+1. **Screen Capture**: Skydive uses DirectX Desktop Duplication API (low latency)
+   - Electron's `desktopCapturer` is higher-level but acceptable for our needs
+   - Target: < 100ms frame latency vs Skydive's < 50ms
+   
+2. **Audio**: Native Windows audio APIs
+   - We can use Node.js audio libraries or native addons
+   - WASAPI would give best performance
+   
+3. **AI Communication**: WebSocket-based real-time streaming
+   - Our current HTTP-based approach works but could be optimized
+   - Consider WebSocket for lower latency in future iterations
+
+4. **WebRTC Presence**: Suggests possible peer-to-peer or real-time media streaming
+   - May indicate cloud AI integration with low-latency requirements
+   - Not critical for initial implementation, but good to know for architecture
 
 ---
 
