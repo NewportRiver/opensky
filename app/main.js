@@ -14,6 +14,7 @@ const {
   powerMonitor,
   shell,
 } = require("electron");
+const os = require("os");
 // The request must survive failed session detection. Exit before registering
 // provider handlers or loading saved auto-listen preferences on any fallback.
 const waylandOnly = process.env.OPENSKY_WAYLAND_LOCAL === "1";
@@ -4143,34 +4144,91 @@ else
         console.warn("Could not read preferences. Using defaults.");
       }
     }
-    // Initialize debug logger if enabled in preferences
-    const fs = require('fs');
-    const diagFile = path.join(app.getPath("userData"), "debug-init-diagnostic.txt");
     
+    // CRITICAL: Wrap entire initialization in try-catch to catch any exceptions
     try {
-        fs.writeFileSync(diagFile, `Debug Logger Initialization Diagnostic\n`);
-        fs.appendFileSync(diagFile, `Time: ${new Date().toISOString()}\n`);
-        fs.appendFileSync(diagFile, `config.debugLogging = ${JSON.stringify(config.debugLogging)}\n`);
-        fs.appendFileSync(diagFile, `Platform: ${process.platform}\n`);
+        // Initialize debug logger if enabled in preferences
+        const fs = require('fs');
+        const path = require('path');
         
-        const dataDir = app.getPath("userData");
-        fs.appendFileSync(diagFile, `userData path = ${dataDir}\n`);
+        // Write diagnostic to MULTIPLE locations for maximum visibility
+        const userDataDir = app.getPath("userData");
+        const tempDir = os.tmpdir();
+        const repoDir = process.cwd();
         
-        const debugLogger = new DebugLogger(dataDir);
-        fs.appendFileSync(diagFile, `DebugLogger created, logFile = ${debugLogger.logFile}\n`);
+        const diagFiles = [
+            path.join(userDataDir, "debug-init-diagnostic.txt"),
+            path.join(tempDir, "opensky-debug-diagnostic.txt"),
+            path.join(repoDir, "debug-init-diagnostic.txt"),
+        ];
         
-        if (config.debugLogging) {
-            fs.appendFileSync(diagFile, `Enabling debug logging...\n`);
-            debugLogger.enable();
-            debugLogger.log("Opensky started", { version: config.version || "0.9.13", platform: process.platform });
-            fs.appendFileSync(diagFile, `Debug logging enabled and first log written\n`);
-        } else {
-            fs.appendFileSync(diagFile, `Debug logging NOT enabled (config.debugLogging is false/undefined)\n`);
+        let diagContent = `OpenSky Debug Logger Initialization Diagnostic\n`;
+        diagContent += `Time: ${new Date().toISOString()}\n`;
+        diagContent += `Platform: ${process.platform}\n`;
+        diagContent += `Node version: ${process.version}\n`;
+        diagContent += `Electron version: ${process.versions.electron || 'unknown'}\n`;
+        diagContent += `\nConfig state:\n`;
+        diagContent += `  config.debugLogging = ${JSON.stringify(config.debugLogging)}\n`;
+        diagContent += `  config exists = ${!!config}\n`;
+        diagContent += `  config keys = ${Object.keys(config || {}).join(', ')}\n`;
+        diagContent += `\nPaths:\n`;
+        diagContent += `  userData = ${userDataDir}\n`;
+        diagContent += `  temp = ${tempDir}\n`;
+        diagContent += `  cwd = ${repoDir}\n`;
+        
+        // Try to write to all locations
+        for (const diagFile of diagFiles) {
+            try {
+                fs.writeFileSync(diagFile, diagContent);
+                console.log(`[DEBUG] Wrote diagnostic to ${diagFile}`);
+            } catch (err) {
+                console.error(`[DEBUG] Failed to write to ${diagFile}:`, err.message);
+            }
         }
         
-        console.log(`[DEBUG] Wrote diagnostic info to ${diagFile}`);
-    } catch (err) {
-        console.error(`[DEBUG] Error writing diagnostic:`, err);
+        // Now initialize the actual debug logger
+        const dataDir = app.getPath("userData");
+        const debugLogger = new DebugLogger(dataDir);
+        
+        if (config.debugLogging) {
+            console.log(`[DEBUG] Enabling debug logging...`);
+            debugLogger.enable();
+            debugLogger.log("Opensky started", { version: config.version || "0.9.13", platform: process.platform });
+            console.log(`[DEBUG] Debug logging enabled and first log written`);
+        } else {
+            console.log(`[DEBUG] Debug logging NOT enabled (config.debugLogging is false/undefined)`);
+        }
+        
+    } catch (initError) {
+        // If anything goes wrong, write the error to all diagnostic locations
+        console.error(`[DEBUG] CRITICAL ERROR during initialization:`, initError);
+        
+        const fs = require('fs');
+        const path = require('path');
+        
+        const userDataDir = app.getPath("userData");
+        const tempDir = os.tmpdir();
+        const repoDir = process.cwd();
+        
+        const errorFiles = [
+            path.join(userDataDir, "debug-init-ERROR.txt"),
+            path.join(tempDir, "opensky-debug-ERROR.txt"),
+            path.join(repoDir, "debug-init-ERROR.txt"),
+        ];
+        
+        let errorContent = `OpenSky Debug Logger Initialization ERROR\n`;
+        errorContent += `Time: ${new Date().toISOString()}\n`;
+        errorContent += `Error: ${initError.message}\n`;
+        errorContent += `Stack:\n${initError.stack}\n`;
+        
+        for (const errorFile of errorFiles) {
+            try {
+                fs.writeFileSync(errorFile, errorContent);
+                console.log(`[DEBUG] Wrote ERROR info to ${errorFile}`);
+            } catch (err) {
+                console.error(`[DEBUG] Failed to write ERROR to ${errorFile}:`, err.message);
+            }
+        }
     }
     
     packagedWhisper();
