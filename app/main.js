@@ -1233,8 +1233,14 @@ handle("permissions", async (action) => {
     checkingComputer = true;
     const { signal } = guard;
     try {
-      if (!(await testFrame(signal)))
+      // Skip screen capture test on Windows - permissions are handled by registry
+      if (process.platform === "win32") {
+        // On Windows, we rely on UI Automation helper instead of desktopCapturer
+        // The registry key HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\graphiccapture
+        // should be set to Allow for screen capture to work
+      } else if (!(await testFrame(signal))) {
         throw Error("Opensky couldn’t see the screen.");
+      }
       signal.throwIfAborted();
     } finally {
       checkingComputer = false;
