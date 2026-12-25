@@ -4144,11 +4144,33 @@ else
       }
     }
     // Initialize debug logger if enabled in preferences
-    const dataDir = app.getPath("userData");
-    const debugLogger = new DebugLogger(dataDir);
-    if (config.debugLogging) {
-      debugLogger.enable();
-      debugLogger.log("Opensky started", { version: config.version || "0.9.13", platform: process.platform });
+    const fs = require('fs');
+    const diagFile = path.join(app.getPath("userData"), "debug-init-diagnostic.txt");
+    
+    try {
+        fs.writeFileSync(diagFile, `Debug Logger Initialization Diagnostic\n`);
+        fs.appendFileSync(diagFile, `Time: ${new Date().toISOString()}\n`);
+        fs.appendFileSync(diagFile, `config.debugLogging = ${JSON.stringify(config.debugLogging)}\n`);
+        fs.appendFileSync(diagFile, `Platform: ${process.platform}\n`);
+        
+        const dataDir = app.getPath("userData");
+        fs.appendFileSync(diagFile, `userData path = ${dataDir}\n`);
+        
+        const debugLogger = new DebugLogger(dataDir);
+        fs.appendFileSync(diagFile, `DebugLogger created, logFile = ${debugLogger.logFile}\n`);
+        
+        if (config.debugLogging) {
+            fs.appendFileSync(diagFile, `Enabling debug logging...\n`);
+            debugLogger.enable();
+            debugLogger.log("Opensky started", { version: config.version || "0.9.13", platform: process.platform });
+            fs.appendFileSync(diagFile, `Debug logging enabled and first log written\n`);
+        } else {
+            fs.appendFileSync(diagFile, `Debug logging NOT enabled (config.debugLogging is false/undefined)\n`);
+        }
+        
+        console.log(`[DEBUG] Wrote diagnostic info to ${diagFile}`);
+    } catch (err) {
+        console.error(`[DEBUG] Error writing diagnostic:`, err);
     }
     
     packagedWhisper();
