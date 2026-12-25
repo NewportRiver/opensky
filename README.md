@@ -62,22 +62,22 @@ Keep the AppImage in a folder you can write to. The Windows ZIP, the Linux archi
 This fork includes three major improvements over upstream OpenSky:
 
 **1. Spatial Memory** (`app/controls/spatial-memory.js`)
-- Persistent control location tracking across sessions
-- Confidence scoring improves with repeated use (0.0 → 1.2 after 5 recordings)
-- Enables reliable detection where none existed before
-- Stores positions, sizes, and roles per window in JSON format
+
+*How it works:* When Opensky detects a control (button, text field, etc.), spatial memory records its exact position, size, and role in a JSON file stored in your app data directory. The next time you interact with that window, instead of scanning the entire screen from scratch, it checks the memory first. If the control is found there, it gets a confidence score starting at 0.5, which increases by up to 0.3 for repeated hits and up to 0.2 for recent activity (with decay over ~24 hours). After 5 recordings of the same control, confidence reaches 1.2 — meaning Opensky can find it reliably even on first scan.
+
+*What you get:* Persistent location tracking across sessions. Controls that were hard to detect become easy after a few uses. No more "couldn't find the button" errors for UI elements you interact with regularly.
 
 **2. Tool Memory** (`app/controls/tool-memory.js`)
-- Learns from successful/failed tool usage patterns
-- Provides context-specific hints (e.g., "capture window state before set_value")
-- Workflow optimization suggestions based on historical data
-- Sanitizes sensitive data before storage
+
+*How it works:* Every time Opensky uses a tool (click, type, set_value, etc.), it records whether that action succeeded or failed, along with the context (window state, control type, surrounding elements). Over time, it builds patterns like "set_value works better after capturing window state" or "this button needs a click patch." When you ask Opensky to do something similar, it checks these patterns and suggests optimizations based on what worked before. Sensitive data (API keys, passwords) is automatically sanitized before storage.
+
+*What you get:* Smarter tool usage that improves with experience. Opensky learns from its own mistakes and successes, reducing failures on complex workflows.
 
 **3. Enhanced Control Map** (`app/controls/enhanced-map.js`)
-- Integrates spatial memory with control mapping
-- Sorts controls by learned confidence for better prioritization
-- Generates improved hints with memory confidence scores
-- Drop-in compatible with existing `map.js` functionality
+
+*How it works:* This module wraps the existing control mapping system and adds spatial memory integration. When generating hints (the list of controls you can interact with), it sorts them by learned confidence — so controls Opensky has successfully used before appear first. It also generates improved hint text that includes memory confidence scores, helping the AI prioritize which controls to try. The module is drop-in compatible: it exports the same `clickPatch`, `roles`, and `cleanName()` functions as the original `map.js`, so existing code doesn't need changes.
+
+*What you get:* Better control prioritization based on usage history. Smarter hints that help the AI make better decisions about which controls to interact with.
 
 **Verification Results:**
 - All 1,561 tests pass (0 failures)
