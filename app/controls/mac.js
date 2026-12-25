@@ -1,7 +1,7 @@
 // Worker only. AX identities are retained locally. No window titles, field
 // contents, AXValue attributes or native pointers leave this adapter.
 const { randomUUID } = require("node:crypto");
-const { cleanName } = require("./map");
+const { cleanName } = require("./enhanced-map");
 
 const roles = new Map([
   ["AXButton", "button"],

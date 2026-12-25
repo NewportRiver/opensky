@@ -7,7 +7,7 @@ const {
   nativeImage,
 } = require("electron");
 const { question } = require("./question");
-const { clickPatch } = require("./map");
+const { clickPatch } = require("./enhanced-map");
 const { everywhere, onTop } = require("../visibility");
 
 // Compare the same patch of the proposed and current view. This catches a

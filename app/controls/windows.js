@@ -1,6 +1,6 @@
 const { spawn } = require("node:child_process");
 const { win32: path } = require("node:path");
-const { cleanName, focusData } = require("./map");
+const { cleanName, focusData } = require("./enhanced-map");
 
 const roles = new Set([
   "button",
