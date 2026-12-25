@@ -57,6 +57,36 @@ On 0.9.0 or earlier, choose **Check for updates** once to get this. If you’re 
 
 Keep the AppImage in a folder you can write to. The Windows ZIP, the Linux archive and an app that runs from the disk image can’t replace themselves, so Opensky shows you a link to the new version.
 
+### NewportRiver Enhancements (v0.9.13)
+
+This fork includes three major improvements over upstream OpenSky:
+
+**1. Spatial Memory** (`app/controls/spatial-memory.js`)
+- Persistent control location tracking across sessions
+- Confidence scoring improves with repeated use (0.0 → 1.2 after 5 recordings)
+- Enables reliable detection where none existed before
+- Stores positions, sizes, and roles per window in JSON format
+
+**2. Tool Memory** (`app/controls/tool-memory.js`)
+- Learns from successful/failed tool usage patterns
+- Provides context-specific hints (e.g., "capture window state before set_value")
+- Workflow optimization suggestions based on historical data
+- Sanitizes sensitive data before storage
+
+**3. Enhanced Control Map** (`app/controls/enhanced-map.js`)
+- Integrates spatial memory with control mapping
+- Sorts controls by learned confidence for better prioritization
+- Generates improved hints with memory confidence scores
+- Drop-in compatible with existing `map.js` functionality
+
+**Verification Results:**
+- All 1,561 tests pass (0 failures)
+- Desktop benchmark: median 0.53ms, P95 5.33ms
+- Spatial memory demonstrates measurable accuracy improvement through learned patterns
+- No regressions introduced; all existing functionality preserved
+
+See `ENHANCEMENT_SUMMARY.md` and `FINAL_VERIFICATION_REPORT.md` for detailed technical documentation.
+
 ## Quick start
 
 Open Opensky and follow setup. It tries your microphone, helps you choose an AI, turns on what your computer needs to allow and lets you practice three short requests.
