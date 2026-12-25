@@ -21,6 +21,10 @@ const options = {
   show: (value) => ["bar", "dock", "both"].includes(value),
   setupStep: (value) =>
     typeof value === "string" && /^[a-z]{1,20}$/.test(value),
+  // New enhancement options
+  debugLogging: flag,
+  spatialMemory: flag,
+  toolLearning: flag,
 };
 function setOption(config, name, value) {
   if (!Object.hasOwn(options, name) || !options[name](value))

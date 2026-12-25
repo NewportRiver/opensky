@@ -234,6 +234,12 @@ const pages = {
       section("more", tr("More"), "", {
         value: tr("Version {version}", { version: prefs.version }),
       }),
+      // NewportRiver Enhancement Settings
+      section(
+        "enhancements",
+        tr("Enhancements"),
+        tr("Spatial memory, tool learning, and debug logging"),
+      ),
     ];
   },
   ai() {
@@ -713,6 +719,44 @@ const pages = {
       ),
     ];
   },
+  enhancements() {
+    // NewportRiver Enhancement Settings Page
+    return [
+      row(
+        tr("Debug Logging"),
+        tr("Track screen capture, memory operations, and control detection"),
+        prefs.debugLogging,
+        attempt((on) => set("debugLogging", on)),
+      ),
+      row(
+        tr("Spatial Memory"),
+        tr("Remember control positions across sessions for faster detection"),
+        prefs.spatialMemory,
+        attempt((on) => set("spatialMemory", on)),
+      ),
+      row(
+        tr("Tool Learning"),
+        tr("Learn from successful and failed interactions to improve accuracy"),
+        prefs.toolLearning,
+        attempt((on) => set("toolLearning", on)),
+      ),
+      // Show current memory stats if enabled
+      prefs.spatialMemory &&
+        h(
+          "div.memory-stats",
+          null,
+          h("p", tr("Spatial Memory Status")),
+          h("ul", null,
+            h("li", tr("Controls tracked: {count}", { 
+              count: Object.keys(prefs.memoryStats?.controls || {}).length 
+            })),
+            h("li", tr("Hit rate: {rate}%", { 
+              rate: Math.round((prefs.memoryStats?.hitRate || 0) * 100) 
+            })),
+          ),
+        ),
+    ];
+  },
 };
 const titles = {
   ai: ["Your AI", "main"],
@@ -728,6 +772,7 @@ const titles = {
   commands: ["What you can say", "more"],
   instructions: ["Instructions", "more"],
   updates: ["Updates", "more"],
+  enhancements: ["Enhancements", "main"],
 };
 
 let recording;

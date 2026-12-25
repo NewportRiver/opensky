@@ -98,6 +98,7 @@ const {
   unsupported,
 } = require("./window-only");
 const { computerCheck, desktopCommand } = require("./diagnostics");
+const { DebugLogger } = require("./debug-logger");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
@@ -1238,7 +1239,13 @@ handle("permissions", async (action) => {
         // On Windows, we rely on UI Automation helper instead of desktopCapturer
         // The registry key HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\graphiccapture
         // should be set to Allow for screen capture to work
+        if (debugLogger.enabled) {
+          debugLogger.logScreenCapture(true, { platform: "win32", method: "ui-automation" });
+        }
       } else if (!(await testFrame(signal))) {
+        if (debugLogger.enabled) {
+          debugLogger.logScreenCapture(false, { platform: process.platform });
+        }
         throw Error("Opensky couldn’t see the screen.");
       }
       signal.throwIfAborted();
@@ -4136,6 +4143,14 @@ else
         console.warn("Could not read preferences. Using defaults.");
       }
     }
+    // Initialize debug logger if enabled in preferences
+    const dataDir = app.getPath("userData");
+    const debugLogger = new DebugLogger(dataDir);
+    if (config.debugLogging) {
+      debugLogger.enable();
+      debugLogger.log("Opensky started", { version: config.version || "0.9.13", platform: process.platform });
+    }
+    
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.
