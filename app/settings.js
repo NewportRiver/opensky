@@ -233,6 +233,7 @@ const pages = {
         ),
       section("more", tr("More"), "", {
         value: tr("Version {version}", { version: prefs.version }),
+        detail: tr("NewportRiver OpenSky Fork • v{version} • github.com/NewportRiver/opensky", { version: prefs.version }),
       }),
       // NewportRiver Enhancement Settings
       section(
@@ -755,6 +756,13 @@ const pages = {
             })),
           ),
         ),
+      // Debug log viewer button
+      opens(
+        tr("View Debug Log"),
+        tr("Open the debug log file to see detailed system activity"),
+        () => sky.invoke("openDebugLog").catch(fail),
+        { value: prefs.debugLogging ? tr("Enabled") : tr("Disabled") },
+      ),
     ];
   },
 };

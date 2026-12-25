@@ -922,6 +922,16 @@ function settings() {
     hypr: !!driver.hypr,
     gnome: !!driver.gnome,
     permissions: permissionState(),
+    // NewportRiver Enhancement Settings
+    debugLogging: config.debugLogging === true,
+    spatialMemory: config.spatialMemory === true,
+    toolLearning: config.toolLearning === true,
+    // Memory statistics (populated by spatial-memory.js and tool-memory.js)
+    memoryStats: {
+      controls: Object.keys(config.memoryControls || {}).length,
+      hitRate: config.memoryHitRate || 0,
+      lastUpdated: config.memoryLastUpdate || null,
+    },
   };
 }
 function hearsDirectly() {
@@ -3370,6 +3380,20 @@ function connect() {
 ipcMain.handle("settings", (event) => {
   if (ours(event)) return settings();
 });
+
+// Open debug log file for viewing in Enhancements page
+handle("openDebugLog", async () => {
+  const logPath = path.join(app.getPath("userData"), "opensky-debug.log");
+  
+  // Check if log exists
+  if (!fs.existsSync(logPath)) {
+    throw Error("Debug log not found. Enable debug logging in Enhancements settings first.");
+  }
+  
+  // Open the log file with the default system application
+  await shell.openPath(logPath);
+});
+
 const links = {
   openai: "https://platform.openai.com/api-keys",
   google: "https://aistudio.google.com/apikey",
