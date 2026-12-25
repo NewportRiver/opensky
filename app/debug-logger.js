@@ -16,6 +16,8 @@ class DebugLogger {
   enable() {
     this.enabled = true;
     this.log("Debug logging enabled");
+    // Flush immediately so we can see it's working
+    this.flush();
   }
 
   disable() {
@@ -36,8 +38,8 @@ class DebugLogger {
     
     this.buffer.push(entry);
     
-    // Flush periodically
-    if (this.buffer.length >= 50) {
+    // Flush more aggressively - every 5 entries instead of 50
+    if (this.buffer.length >= 5) {
       this.flush();
     }
   }
