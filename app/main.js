@@ -3523,6 +3523,73 @@ ipcMain.on("hide-annotation-overlay", () => {
   overlay.hide();
 });
 
+// Enhanced stop/cancel functionality for Skydive-like UX
+let lastEscapeTime = 0;
+const DOUBLE_ESCAPE_THRESHOLD = 1000; // 1 second
+
+handle("cancelCurrentOperation", async () => {
+  // Cancel any active operations (screen capture, audio recording, etc.)
+  
+  const results = [];
+  
+  // Stop screen capture if running
+  if (screenCapture && screenCapture.enabled) {
+    screenCapture.stop();
+    results.push({ operation: "screenCapture", status: "stopped" });
+  }
+  
+  // Stop audio recording if active
+  const recorder = getAudioRecorder();
+  if (recorder.isRecording) {
+    await recorder.stop();
+    results.push({ operation: "audioRecording", status: "stopped" });
+  }
+  
+  // Hide annotation overlay if shown
+  const overlay = getAnnotationOverlay();
+  if (overlay.isActive) {
+    overlay.hide();
+    results.push({ operation: "annotationOverlay", status: "hidden" });
+  }
+  
+  // Hide screen viewer if shown
+  const viewer = getScreenViewer();
+  if (viewer.isVisible) {
+    viewer.hide();
+    results.push({ operation: "screenViewer", status: "hidden" });
+  }
+  
+  console.log('[CancelOperation] All operations cancelled:', JSON.stringify(results));
+  
+  return {
+    success: true,
+    message: "All operations cancelled",
+    cancelledOperations: results,
+  };
+});
+
+handle("doubleEscapeCheck", () => {
+  const now = Date.now();
+  const timeSinceLastEscape = now - lastEscapeTime;
+  
+  if (timeSinceLastEscape < DOUBLE_ESCAPE_THRESHOLD) {
+    // Double escape detected - trigger hard cancel
+    lastEscapeTime = 0; // Reset
+    
+    // Perform full cancellation
+    return cancelCurrentOperation();
+  } else {
+    // First escape - just log it
+    lastEscapeTime = now;
+    
+    return {
+      success: true,
+      message: "First Escape pressed. Press again within 1 second to hard cancel.",
+      isDoubleEscape: false,
+    };
+  }
+});
+
 const links = {
   openai: "https://platform.openai.com/api-keys",
   google: "https://aistudio.google.com/apikey",
