@@ -49,9 +49,9 @@ class AnnotationOverlayRenderer {
       this.clearCanvas();
     });
 
-    // Save button
-    document.getElementById('saveBtn').addEventListener('click', () => {
-      this.saveAnnotations();
+    // Save button - now with actual file saving
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      await this.saveAnnotations();
     });
 
     // Close button
@@ -169,25 +169,49 @@ class AnnotationOverlayRenderer {
   }
 
   /**
-   * Save annotations (placeholder)
+   * Save annotations to file using canvas.toDataURL()
    */
-  saveAnnotations() {
-    // In a real implementation, this would send data to main process
-    ipcRenderer.send('save-annotations', {
-      canvasData: this.canvas.toDataURL(),
-      tool: this.currentTool,
-      color: this.color,
-      strokeWidth: this.strokeWidth,
-    });
-    
-    console.log('[AnnotationOverlayRenderer] Annotations saved');
+  async saveAnnotations() {
+    try {
+      // Convert canvas to PNG data URL
+      const imageData = this.canvas.toDataURL('image/png');
+      
+      // Send to main process for saving
+      const result = await window.annotationAPI.save({
+        imageData: imageData,
+        tool: this.currentTool,
+        color: this.color,
+        strokeWidth: this.strokeWidth,
+        timestamp: Date.now(),
+      });
+      
+      console.log('[AnnotationOverlayRenderer] Annotations saved successfully');
+      
+      // Show success message
+      const status = document.getElementById('statusBar');
+      status.textContent = '✅ Annotations saved!';
+      
+      setTimeout(() => {
+        this.updateStatus();
+      }, 2000);
+      
+    } catch (error) {
+      console.error('[AnnotationOverlayRenderer] Save failed:', error);
+      
+      const status = document.getElementById('statusBar');
+      status.textContent = '❌ Save failed: ' + error.message;
+      
+      setTimeout(() => {
+        this.updateStatus();
+      }, 3000);
+    }
   }
 
   /**
    * Close the overlay window
    */
   closeOverlay() {
-    ipcRenderer.send('hide-annotation-overlay');
+    window.annotationAPI.hideOverlay();
     console.log('[AnnotationOverlayRenderer] Closing overlay');
   }
 

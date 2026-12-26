@@ -3523,6 +3523,46 @@ ipcMain.on("hide-annotation-overlay", () => {
   overlay.hide();
 });
 
+// Handle save annotations request from renderer process
+ipcMain.on("save-annotations", async (event, data) => {
+  try {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const filename = `annotation-${timestamp}.png`;
+    
+    // Save to userData directory
+    const userDataPath = app.getPath('userData');
+    const filePath = path.join(userDataPath, 'annotations', filename);
+    
+    // Create annotations directory if it doesn't exist
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    
+    // Extract base64 data from data URL and save as PNG
+    const base64Data = data.imageData.replace(/^data:image\/png;base64,/, '');
+    const buffer = Buffer.from(base64Data, 'base64');
+    
+    fs.writeFileSync(filePath, buffer);
+    
+    console.log(`[AnnotationOverlay] Saved annotations to: ${filePath}`);
+    
+    // Send success response back to renderer
+    event.sender.send('annotation-save-success', {
+      path: filePath,
+      size: buffer.length,
+    });
+    
+  } catch (error) {
+    console.error('[AnnotationOverlay] Save failed:', error);
+    
+    // Send error response back to renderer
+    event.sender.send('annotation-save-error', {
+      message: error.message,
+    });
+  }
+});
+
 // Enhanced stop/cancel functionality for Skydive-like UX
 let lastEscapeTime = 0;
 const DOUBLE_ESCAPE_THRESHOLD = 1000; // 1 second
