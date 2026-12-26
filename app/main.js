@@ -103,6 +103,7 @@ const { DebugLogger } = require("./debug-logger");
 const { ScreenCapture } = require("./screen-capture");
 const { getScreenViewer } = require("./screen-viewer");
 const { getAudioRecorder } = require("./audio-recorder");
+const { getAnnotationOverlay } = require("./annotation-overlay");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
@@ -3483,6 +3484,43 @@ handle("stopAudioRecording", async () => {
 handle("getAudioRecordingStatus", () => {
   const recorder = getAudioRecorder();
   return recorder.getStatus();
+});
+
+// Annotation overlay controls for Skydive-like functionality
+handle("showAnnotationOverlay", async () => {
+  const overlay = getAnnotationOverlay();
+  await overlay.show();
+  return { success: true, message: "Annotation overlay shown" };
+});
+
+handle("hideAnnotationOverlay", () => {
+  const overlay = getAnnotationOverlay();
+  overlay.hide();
+  return { success: true, message: "Annotation overlay hidden" };
+});
+
+handle("setAnnotationTool", (toolName) => {
+  const overlay = getAnnotationOverlay();
+  overlay.setTool(toolName);
+  return { success: true, tool: toolName };
+});
+
+handle("setAnnotationColor", (color) => {
+  const overlay = getAnnotationOverlay();
+  overlay.setColor(color);
+  return { success: true, color };
+});
+
+handle("setAnnotationStrokeWidth", (width) => {
+  const overlay = getAnnotationOverlay();
+  overlay.setStrokeWidth(width);
+  return { success: true, width };
+});
+
+// Handle hide request from renderer process
+ipcMain.on("hide-annotation-overlay", () => {
+  const overlay = getAnnotationOverlay();
+  overlay.hide();
 });
 
 const links = {
