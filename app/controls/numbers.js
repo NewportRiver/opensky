@@ -1,5 +1,5 @@
 const { chineseCommands, spoken } = require("../commands");
-const { hit } = require("./map");
+const { hit } = require("./enhanced-map");
 
 const words =
   "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(

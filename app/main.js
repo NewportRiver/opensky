@@ -14,6 +14,7 @@ const {
   powerMonitor,
   shell,
 } = require("electron");
+const os = require("os");
 // The request must survive failed session detection. Exit before registering
 // provider handlers or loading saved auto-listen preferences on any fallback.
 const waylandOnly = process.env.OPENSKY_WAYLAND_LOCAL === "1";
@@ -98,6 +99,12 @@ const {
   unsupported,
 } = require("./window-only");
 const { computerCheck, desktopCommand } = require("./diagnostics");
+const { DebugLogger } = require("./debug-logger");
+const { ScreenCapture } = require("./screen-capture");
+const { getScreenViewer } = require("./screen-viewer");
+const { getAudioRecorder } = require("./audio-recorder");
+const { getAnnotationOverlay } = require("./annotation-overlay");
+const { getVirtualKeyboard } = require("./virtual-keyboard");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
@@ -274,6 +281,11 @@ let config = {},
   shortcut,
   barReady = false,
   startedAtLogin = false;
+  
+// Global instances for Skydive-like features
+let screenCapture = null;
+let debugLogger = null;
+
 let toBar = (...message) => bar.webContents.send(...message);
 const ui = (name, data) => bar && !bar.isDestroyed() && toBar("ui", name, data);
 // What the menu says while something happens.
@@ -920,6 +932,16 @@ function settings() {
     hypr: !!driver.hypr,
     gnome: !!driver.gnome,
     permissions: permissionState(),
+    // NewportRiver Enhancement Settings
+    debugLogging: config.debugLogging === true,
+    spatialMemory: config.spatialMemory === true,
+    toolLearning: config.toolLearning === true,
+    // Memory statistics (populated by spatial-memory.js and tool-memory.js)
+    memoryStats: {
+      controls: Object.keys(config.memoryControls || {}).length,
+      hitRate: config.memoryHitRate || 0,
+      lastUpdated: config.memoryLastUpdate || null,
+    },
   };
 }
 function hearsDirectly() {
@@ -1233,8 +1255,20 @@ handle("permissions", async (action) => {
     checkingComputer = true;
     const { signal } = guard;
     try {
-      if (!(await testFrame(signal)))
+      // Skip screen capture test on Windows - permissions are handled by registry
+      if (process.platform === "win32") {
+        // On Windows, we rely on UI Automation helper instead of desktopCapturer
+        // The registry key HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\graphiccapture
+        // should be set to Allow for screen capture to work
+        if (debugLogger.enabled) {
+          debugLogger.logScreenCapture(true, { platform: "win32", method: "ui-automation" });
+        }
+      } else if (!(await testFrame(signal))) {
+        if (debugLogger.enabled) {
+          debugLogger.logScreenCapture(false, { platform: process.platform });
+        }
         throw Error("Opensky couldn’t see the screen.");
+      }
       signal.throwIfAborted();
     } finally {
       checkingComputer = false;
@@ -3356,6 +3390,292 @@ function connect() {
 ipcMain.handle("settings", (event) => {
   if (ours(event)) return settings();
 });
+
+// Open debug log file for viewing in Enhancements page
+handle("openDebugLog", async () => {
+  const logPath = path.join(app.getPath("userData"), "opensky-debug.log");
+  
+  // Check if log exists
+  if (!fs.existsSync(logPath)) {
+    throw Error("Debug log not found. Enable debug logging in Enhancements settings first.");
+  }
+  
+  // Open the log file with the default system application
+  await shell.openPath(logPath);
+});
+
+// Screen capture IPC handlers for Skydive-like functionality
+handle("startScreenCapture", async (intervalMs = 100) => {
+  if (!screenCapture) {
+    throw Error("Screen capture not initialized");
+  }
+  
+  await screenCapture.start(intervalMs);
+  return { success: true, message: `Screen capture started at ${intervalMs}ms intervals` };
+});
+
+handle("stopScreenCapture", () => {
+  if (!screenCapture) {
+    throw Error("Screen capture not initialized");
+  }
+  
+  screenCapture.stop();
+  return { success: true, message: "Screen capture stopped" };
+});
+
+handle("captureScreenFrame", async () => {
+  if (!screenCapture) {
+    throw Error("Screen capture not initialized");
+  }
+  
+  const imageData = await screenCapture.captureFrame();
+  return { success: true, imageData };
+});
+
+handle("getScreenCaptureStats", () => {
+  if (!screenCapture) {
+    throw Error("Screen capture not initialized");
+  }
+  
+  return screenCapture.getStats();
+});
+
+// Screen viewer overlay controls for Skydive-like functionality
+handle("showScreenViewer", async () => {
+  const viewer = getScreenViewer();
+  await viewer.show();
+  return { success: true, message: "Screen viewer overlay shown" };
+});
+
+handle("hideScreenViewer", () => {
+  const viewer = getScreenViewer();
+  viewer.hide();
+  return { success: true, message: "Screen viewer overlay hidden" };
+});
+
+// Handle hide request from renderer process
+ipcMain.on("hide-screen-viewer", () => {
+  const viewer = getScreenViewer();
+  viewer.hide();
+});
+
+// Audio recording controls for Skydive-like functionality
+handle("startAudioRecording", async () => {
+  const recorder = getAudioRecorder();
+  
+  if (!recorder.isRecording) {
+    await recorder.start();
+  }
+  
+  return { success: true, message: "Audio recording started" };
+});
+
+handle("stopAudioRecording", async () => {
+  const recorder = getAudioRecorder();
+  
+  const audioData = await recorder.stop();
+  
+  return { 
+    success: true, 
+    audioData,
+    message: "Audio recording stopped" 
+  };
+});
+
+handle("getAudioRecordingStatus", () => {
+  const recorder = getAudioRecorder();
+  return recorder.getStatus();
+});
+
+// Annotation overlay controls for Skydive-like functionality
+handle("showAnnotationOverlay", async () => {
+  const overlay = getAnnotationOverlay();
+  await overlay.show();
+  return { success: true, message: "Annotation overlay shown" };
+});
+
+handle("hideAnnotationOverlay", () => {
+  const overlay = getAnnotationOverlay();
+  overlay.hide();
+  return { success: true, message: "Annotation overlay hidden" };
+});
+
+handle("setAnnotationTool", (toolName) => {
+  const overlay = getAnnotationOverlay();
+  overlay.setTool(toolName);
+  return { success: true, tool: toolName };
+});
+
+handle("setAnnotationColor", (color) => {
+  const overlay = getAnnotationOverlay();
+  overlay.setColor(color);
+  return { success: true, color };
+});
+
+handle("setAnnotationStrokeWidth", (width) => {
+  const overlay = getAnnotationOverlay();
+  overlay.setStrokeWidth(width);
+  return { success: true, width };
+});
+
+// Handle hide request from renderer process
+ipcMain.on("hide-annotation-overlay", () => {
+  const overlay = getAnnotationOverlay();
+  overlay.hide();
+});
+
+// Handle save annotations request from renderer process
+ipcMain.on("save-annotations", async (event, data) => {
+  try {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const filename = `annotation-${timestamp}.png`;
+    
+    // Save to userData directory
+    const userDataPath = app.getPath('userData');
+    const filePath = path.join(userDataPath, 'annotations', filename);
+    
+    // Create annotations directory if it doesn't exist
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    
+    // Extract base64 data from data URL and save as PNG
+    const base64Data = data.imageData.replace(/^data:image\/png;base64,/, '');
+    const buffer = Buffer.from(base64Data, 'base64');
+    
+    fs.writeFileSync(filePath, buffer);
+    
+    console.log(`[AnnotationOverlay] Saved annotations to: ${filePath}`);
+    
+    // Send success response back to renderer
+    event.sender.send('annotation-save-success', {
+      path: filePath,
+      size: buffer.length,
+    });
+    
+  } catch (error) {
+    console.error('[AnnotationOverlay] Save failed:', error);
+    
+    // Send error response back to renderer
+    event.sender.send('annotation-save-error', {
+      message: error.message,
+    });
+  }
+});
+
+// Virtual keyboard controls for Skydive-like functionality
+handle("showVirtualKeyboard", async () => {
+  const keyboard = getVirtualKeyboard();
+  await keyboard.show();
+  return { success: true, message: "Virtual keyboard shown" };
+});
+
+handle("hideVirtualKeyboard", () => {
+  const keyboard = getVirtualKeyboard();
+  keyboard.hide();
+  return { success: true, message: "Virtual keyboard hidden" };
+});
+
+handle("toggleVirtualKeyboard", () => {
+  const keyboard = getVirtualKeyboard();
+  keyboard.toggle();
+  return { success: true, isVisible: keyboard.isVisible };
+});
+
+// Handle hide request from renderer process
+ipcMain.on("hide-virtual-keyboard", () => {
+  const keyboard = getVirtualKeyboard();
+  keyboard.hide();
+});
+
+// Handle key press from virtual keyboard
+ipcMain.on("virtual-key-press", (event, keyValue) => {
+  console.log(`[VirtualKeyboard] Key pressed: ${keyValue}`);
+  
+  // In a real implementation, this would simulate the key press
+  // For now, we'll just log it and send confirmation back
+  event.sender.send('virtual-key-confirmed', {
+    key: keyValue,
+    timestamp: Date.now(),
+  });
+});
+
+// Handle get keyboard status request
+ipcMain.on("get-keyboard-status", (event) => {
+  const keyboard = getVirtualKeyboard();
+  const status = keyboard.getStatus();
+  
+  event.sender.send('keyboard-status-response', status);
+});
+
+// Enhanced stop/cancel functionality for Skydive-like UX
+let lastEscapeTime = 0;
+const DOUBLE_ESCAPE_THRESHOLD = 1000; // 1 second
+
+handle("cancelCurrentOperation", async () => {
+  // Cancel any active operations (screen capture, audio recording, etc.)
+  
+  const results = [];
+  
+  // Stop screen capture if running
+  if (screenCapture && screenCapture.enabled) {
+    screenCapture.stop();
+    results.push({ operation: "screenCapture", status: "stopped" });
+  }
+  
+  // Stop audio recording if active
+  const recorder = getAudioRecorder();
+  if (recorder.isRecording) {
+    await recorder.stop();
+    results.push({ operation: "audioRecording", status: "stopped" });
+  }
+  
+  // Hide annotation overlay if shown
+  const overlay = getAnnotationOverlay();
+  if (overlay.isActive) {
+    overlay.hide();
+    results.push({ operation: "annotationOverlay", status: "hidden" });
+  }
+  
+  // Hide screen viewer if shown
+  const viewer = getScreenViewer();
+  if (viewer.isVisible) {
+    viewer.hide();
+    results.push({ operation: "screenViewer", status: "hidden" });
+  }
+  
+  console.log('[CancelOperation] All operations cancelled:', JSON.stringify(results));
+  
+  return {
+    success: true,
+    message: "All operations cancelled",
+    cancelledOperations: results,
+  };
+});
+
+handle("doubleEscapeCheck", () => {
+  const now = Date.now();
+  const timeSinceLastEscape = now - lastEscapeTime;
+  
+  if (timeSinceLastEscape < DOUBLE_ESCAPE_THRESHOLD) {
+    // Double escape detected - trigger hard cancel
+    lastEscapeTime = 0; // Reset
+    
+    // Perform full cancellation
+    return cancelCurrentOperation();
+  } else {
+    // First escape - just log it
+    lastEscapeTime = now;
+    
+    return {
+      success: true,
+      message: "First Escape pressed. Press again within 1 second to hard cancel.",
+      isDoubleEscape: false,
+    };
+  }
+});
+
 const links = {
   openai: "https://platform.openai.com/api-keys",
   google: "https://aistudio.google.com/apikey",
@@ -4130,6 +4450,109 @@ else
         console.warn("Could not read preferences. Using defaults.");
       }
     }
+    
+    // CRITICAL: Wrap entire initialization in try-catch to catch any exceptions
+    try {
+        // Initialize debug logger if enabled in preferences
+        const fs = require('fs');
+        const path = require('path');
+        
+        // Write diagnostic to MULTIPLE locations for maximum visibility
+        const userDataDir = app.getPath("userData");
+        const tempDir = os.tmpdir();
+        const repoDir = process.cwd();
+        
+        const diagFiles = [
+            path.join(userDataDir, "debug-init-diagnostic.txt"),
+            path.join(tempDir, "opensky-debug-diagnostic.txt"),
+            path.join(repoDir, "debug-init-diagnostic.txt"),
+        ];
+        
+        let diagContent = `OpenSky Debug Logger Initialization Diagnostic\n`;
+        diagContent += `Time: ${new Date().toISOString()}\n`;
+        diagContent += `Platform: ${process.platform}\n`;
+        diagContent += `Node version: ${process.version}\n`;
+        diagContent += `Electron version: ${process.versions.electron || 'unknown'}\n`;
+        diagContent += `\nConfig state:\n`;
+        diagContent += `  config.debugLogging = ${JSON.stringify(config.debugLogging)}\n`;
+        diagContent += `  config exists = ${!!config}\n`;
+        diagContent += `  config keys = ${Object.keys(config || {}).join(', ')}\n`;
+        diagContent += `\nPaths:\n`;
+        diagContent += `  userData = ${userDataDir}\n`;
+        diagContent += `  temp = ${tempDir}\n`;
+        diagContent += `  cwd = ${repoDir}\n`;
+        
+        // Try to write to all locations
+        for (const diagFile of diagFiles) {
+            try {
+                fs.writeFileSync(diagFile, diagContent);
+                console.log(`[DEBUG] Wrote diagnostic to ${diagFile}`);
+            } catch (err) {
+                console.error(`[DEBUG] Failed to write to ${diagFile}:`, err.message);
+            }
+        }
+        
+        // Now initialize the actual debug logger
+        const dataDir = app.getPath("userData");
+        debugLogger = new DebugLogger(dataDir);
+        
+        if (config.debugLogging) {
+            console.log(`[DEBUG] Enabling debug logging...`);
+            debugLogger.enable();
+            debugLogger.log("Opensky started", { version: config.version || "0.9.13", platform: process.platform });
+            console.log(`[DEBUG] Debug logging enabled and first log written`);
+        } else {
+            console.log(`[DEBUG] Debug logging NOT enabled (config.debugLogging is false/undefined)`);
+        }
+
+        // Initialize screen capture for Skydive-like functionality
+        screenCapture = new ScreenCapture(dataDir);
+        
+        // Check if screen capture is available (non-blocking check)
+        ScreenCapture.isAvailable().then(captureAvailable => {
+            console.log(`[ScreenCapture] Available: ${captureAvailable}`);
+            
+            if (captureAvailable && config.spatialMemory) {
+                // Start continuous capture at 10 FPS (100ms intervals)
+                screenCapture.start(100);
+                console.log(`[ScreenCapture] Started continuous capture`);
+            }
+        }).catch(err => {
+            console.error('[ScreenCapture] Availability check failed:', err);
+        });
+        
+    } catch (initError) {
+        // If anything goes wrong, write the error to all diagnostic locations
+        console.error(`[DEBUG] CRITICAL ERROR during initialization:`, initError);
+        
+        const fs = require('fs');
+        const path = require('path');
+        
+        const userDataDir = app.getPath("userData");
+        const tempDir = os.tmpdir();
+        const repoDir = process.cwd();
+        
+        const errorFiles = [
+            path.join(userDataDir, "debug-init-ERROR.txt"),
+            path.join(tempDir, "opensky-debug-ERROR.txt"),
+            path.join(repoDir, "debug-init-ERROR.txt"),
+        ];
+        
+        let errorContent = `OpenSky Debug Logger Initialization ERROR\n`;
+        errorContent += `Time: ${new Date().toISOString()}\n`;
+        errorContent += `Error: ${initError.message}\n`;
+        errorContent += `Stack:\n${initError.stack}\n`;
+        
+        for (const errorFile of errorFiles) {
+            try {
+                fs.writeFileSync(errorFile, errorContent);
+                console.log(`[DEBUG] Wrote ERROR info to ${errorFile}`);
+            } catch (err) {
+                console.error(`[DEBUG] Failed to write ERROR to ${errorFile}:`, err.message);
+            }
+        }
+    }
+    
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.

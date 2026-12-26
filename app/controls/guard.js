@@ -6,7 +6,7 @@ const {
   center,
   pointTarget,
   findLabel,
-} = require("./map");
+} = require("./enhanced-map");
 const { referenceStep, usesReference } = require("../commands");
 const { unsupported } = require("../window-only");
 const { cost, needsHand } = require("./cost");

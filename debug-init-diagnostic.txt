@@ -1,0 +1,15 @@
+OpenSky Debug Logger Initialization Diagnostic
+Time: 2026-12-26T00:07:46.062Z
+Platform: win32
+Node version: v24.23.0
+Electron version: 45.7.0
+
+Config state:
+  config.debugLogging = true
+  config exists = true
+  config keys = localVoice, voice, provider, models, slow, reviewMode, shareControls, language, preferences, onboarded, customBaseUrl, routerAudio, automaticUpdates, asksLess, enableScreenCapture, allowScreenshot, debugLogging, spatialMemory, toolLearning
+
+Paths:
+  userData = C:\Users\bart\AppData\Roaming\Opensky
+  temp = C:\Users\bart\AppData\Local\Temp
+  cwd = C:\Users\bart\AppData\Local\hermes\cache\scratch\newportriver-opensky

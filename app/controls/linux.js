@@ -1,5 +1,5 @@
 const { execFile } = require("node:child_process");
-const { focusData } = require("./map");
+const { focusData } = require("./enhanced-map");
 
 // Optional system bindings (python3-dbus and python3-xlib). Use the AT-SPI
 // wire protocol directly so an object is identified by its unique bus owner

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen Viewer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      background: rgba(0, 0, 0, 0.85);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    
+    .header {
+      padding: 12px 16px;
+      background: rgba(30, 30, 30, 0.9);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .header h1 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #92C7F9;
+    }
+    
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+    
+    button {
+      padding: 6px 12px;
+      background: rgba(63, 99, 139, 0.8);
+      border: none;
+      border-radius: 4px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.2s;
+    }
+    
+    button:hover {
+      background: rgba(92, 167, 249, 0.9);
+    }
+    
+    .viewer-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    #screenCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    
+    .status-bar {
+      padding: 8px 16px;
+      background: rgba(30, 30, 30, 0.9);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      display: flex;
+      justify-content: space-between;
+    }
+    
+    .loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #92C7F9;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Skydive Screen Viewer</h1>
+    <div class="controls">
+      <button id="pauseBtn">Pause</button>
+      <button id="closeBtn">Close</button>
+    </div>
+  </div>
+  
+  <div class="viewer-container">
+    <canvas id="screenCanvas"></canvas>
+    <div class="loading" id="loadingIndicator">Loading screen capture...</div>
+  </div>
+  
+  <div class="status-bar">
+    <span id="fpsDisplay">FPS: --</span>
+    <span id="frameCount">Frames: 0</span>
+    <span id="lastUpdate">Last update: --</span>
+  </div>
+
+  <script src="screen-viewer-renderer.js"></script>
+</body>
+</html>
