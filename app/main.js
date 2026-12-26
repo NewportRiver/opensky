@@ -101,6 +101,7 @@ const {
 const { computerCheck, desktopCommand } = require("./diagnostics");
 const { DebugLogger } = require("./debug-logger");
 const { ScreenCapture } = require("./screen-capture");
+const { getScreenViewer } = require("./screen-viewer");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
@@ -3434,6 +3435,25 @@ handle("getScreenCaptureStats", () => {
   }
   
   return screenCapture.getStats();
+});
+
+// Screen viewer overlay controls for Skydive-like functionality
+handle("showScreenViewer", async () => {
+  const viewer = getScreenViewer();
+  await viewer.show();
+  return { success: true, message: "Screen viewer overlay shown" };
+});
+
+handle("hideScreenViewer", () => {
+  const viewer = getScreenViewer();
+  viewer.hide();
+  return { success: true, message: "Screen viewer overlay hidden" };
+});
+
+// Handle hide request from renderer process
+ipcMain.on("hide-screen-viewer", () => {
+  const viewer = getScreenViewer();
+  viewer.hide();
 });
 
 const links = {
