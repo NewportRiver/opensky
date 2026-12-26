@@ -104,6 +104,7 @@ const { ScreenCapture } = require("./screen-capture");
 const { getScreenViewer } = require("./screen-viewer");
 const { getAudioRecorder } = require("./audio-recorder");
 const { getAnnotationOverlay } = require("./annotation-overlay");
+const { getVirtualKeyboard } = require("./virtual-keyboard");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
@@ -3561,6 +3562,51 @@ ipcMain.on("save-annotations", async (event, data) => {
       message: error.message,
     });
   }
+});
+
+// Virtual keyboard controls for Skydive-like functionality
+handle("showVirtualKeyboard", async () => {
+  const keyboard = getVirtualKeyboard();
+  await keyboard.show();
+  return { success: true, message: "Virtual keyboard shown" };
+});
+
+handle("hideVirtualKeyboard", () => {
+  const keyboard = getVirtualKeyboard();
+  keyboard.hide();
+  return { success: true, message: "Virtual keyboard hidden" };
+});
+
+handle("toggleVirtualKeyboard", () => {
+  const keyboard = getVirtualKeyboard();
+  keyboard.toggle();
+  return { success: true, isVisible: keyboard.isVisible };
+});
+
+// Handle hide request from renderer process
+ipcMain.on("hide-virtual-keyboard", () => {
+  const keyboard = getVirtualKeyboard();
+  keyboard.hide();
+});
+
+// Handle key press from virtual keyboard
+ipcMain.on("virtual-key-press", (event, keyValue) => {
+  console.log(`[VirtualKeyboard] Key pressed: ${keyValue}`);
+  
+  // In a real implementation, this would simulate the key press
+  // For now, we'll just log it and send confirmation back
+  event.sender.send('virtual-key-confirmed', {
+    key: keyValue,
+    timestamp: Date.now(),
+  });
+});
+
+// Handle get keyboard status request
+ipcMain.on("get-keyboard-status", (event) => {
+  const keyboard = getVirtualKeyboard();
+  const status = keyboard.getStatus();
+  
+  event.sender.send('keyboard-status-response', status);
 });
 
 // Enhanced stop/cancel functionality for Skydive-like UX
