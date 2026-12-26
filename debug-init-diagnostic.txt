@@ -1,5 +1,5 @@
 OpenSky Debug Logger Initialization Diagnostic
-Time: 2026-12-25T23:08:50.518Z
+Time: 2026-12-26T00:07:46.062Z
 Platform: win32
 Node version: v24.23.0
 Electron version: 45.7.0
