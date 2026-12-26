@@ -16,11 +16,13 @@ class AudioRecorder {
     
     // Try to load decibri for native audio capture
     try {
-      this.Decibri = require('decibri');
+      const decibriModule = require('decibri');
+      // Use named export: Microphone
+      this.Microphone = decibriModule.Microphone;
       console.log('[AudioRecorder] decibri native audio library loaded');
     } catch (error) {
       console.warn('[AudioRecorder] decibri not available:', error.message);
-      this.Decibri = null;
+      this.Microphone = null;
     }
   }
 
@@ -33,8 +35,8 @@ class AudioRecorder {
     try {
       console.log('[AudioRecorder] Starting microphone recording...');
       
-      // Create new recorder instance with decibri
-      this.recorder = new this.Decibri({
+      // Create new recorder instance with decibri Microphone
+      this.recorder = new this.Microphone({
         sampleRate: this.sampleRate,
         channels: this.channels,
         framesPerBuffer: 1600, // 100ms chunks at 16kHz
@@ -195,8 +197,9 @@ class AudioRecorder {
   static async isAvailable() {
     // Check if decibri is available
     try {
-      require('decibri');
-      return true;
+      const decibriModule = require('decibri');
+      // Verify Microphone export exists
+      return !!decibriModule.Microphone;
     } catch (error) {
       console.error('[AudioRecorder] Availability check failed:', error.message);
       return false;
