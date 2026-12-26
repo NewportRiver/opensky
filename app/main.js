@@ -102,6 +102,7 @@ const { computerCheck, desktopCommand } = require("./diagnostics");
 const { DebugLogger } = require("./debug-logger");
 const { ScreenCapture } = require("./screen-capture");
 const { getScreenViewer } = require("./screen-viewer");
+const { getAudioRecorder } = require("./audio-recorder");
 const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
@@ -3454,6 +3455,34 @@ handle("hideScreenViewer", () => {
 ipcMain.on("hide-screen-viewer", () => {
   const viewer = getScreenViewer();
   viewer.hide();
+});
+
+// Audio recording controls for Skydive-like functionality
+handle("startAudioRecording", async () => {
+  const recorder = getAudioRecorder();
+  
+  if (!recorder.isRecording) {
+    await recorder.start();
+  }
+  
+  return { success: true, message: "Audio recording started" };
+});
+
+handle("stopAudioRecording", async () => {
+  const recorder = getAudioRecorder();
+  
+  const audioData = await recorder.stop();
+  
+  return { 
+    success: true, 
+    audioData,
+    message: "Audio recording stopped" 
+  };
+});
+
+handle("getAudioRecordingStatus", () => {
+  const recorder = getAudioRecorder();
+  return recorder.getStatus();
 });
 
 const links = {
