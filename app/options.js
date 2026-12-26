@@ -25,6 +25,11 @@ const options = {
   debugLogging: flag,
   spatialMemory: flag,
   toolLearning: flag,
+  // Skydive parity feature toggles
+  screenCapture: flag,
+  audioRecording: flag,
+  annotationOverlay: flag,
+  virtualKeyboard: flag,
 };
 function setOption(config, name, value) {
   if (!Object.hasOwn(options, name) || !options[name](value))

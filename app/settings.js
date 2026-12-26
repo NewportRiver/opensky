@@ -743,6 +743,34 @@ const pages = {
         prefs.toolLearning,
         attempt((on) => set("toolLearning", on)),
       ),
+      // Screen Capture & Viewer toggle
+      row(
+        tr("Screen Capture"),
+        tr("Live screen viewing overlay with real-time frame capture at 10 FPS"),
+        prefs.screenCapture,
+        attempt((on) => set("screenCapture", on)),
+      ),
+      // Audio Recording toggle
+      row(
+        tr("Audio Recording"),
+        tr("Native microphone capture at 16kHz mono with WAV export"),
+        prefs.audioRecording,
+        attempt((on) => set("audioRecording", on)),
+      ),
+      // Annotation Overlay toggle
+      row(
+        tr("Annotation Overlay"),
+        tr("Drawing tools (pen, eraser, highlighter) with PNG save-to-file"),
+        prefs.annotationOverlay,
+        attempt((on) => set("annotationOverlay", on)),
+      ),
+      // Virtual Keyboard toggle
+      row(
+        tr("Virtual Keyboard"),
+        tr("Full QWERTY keyboard overlay positioned at bottom of screen"),
+        prefs.virtualKeyboard,
+        attempt((on) => set("virtualKeyboard", on)),
+      ),
       // Show current memory stats if enabled
       prefs.spatialMemory &&
         h(
