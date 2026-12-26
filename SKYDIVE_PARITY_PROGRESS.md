@@ -61,65 +61,74 @@
 
 ## 🚧 In Progress
 
-### Screen Capture & Viewer (COMPLETE - MAJOR MILESTONE)
-**Status**: ✅ Fully implemented and integrated
+### Audio Recording (PLACEHOLDER - Structure Complete)
+**Status**: ⚠️ 20% parity - Placeholder implementation only
 
 **What's Working**:
-- Screen capture module (`app/screen-capture.js`) with continuous 10 FPS capture
-- Screen viewer overlay window (`app/screen-viewer.js`) - borderless, always-on-top
-- Real-time frame display via canvas rendering
-- IPC handlers for UI control (show/hide/start/stop)
-- Pause/Resume and Close controls in viewer UI
-- FPS monitoring and status bar
+- Module structure (`app/audio-recorder.js`) with start/stop/status methods
+- IPC handlers registered in main.js
+- Basic state management
 
-**Files Added**:
-- `app/screen-capture.js` (149 lines) - Core capture logic
-- `app/screen-viewer.js` (3,298 bytes) - Overlay window management  
-- `app/screen-viewer.html` (2,471 bytes) - Viewer UI
-- `app/screen-viewer-renderer.js` (4,207 bytes) - Frame display logic
-- `app/screen-viewer-preload.js` (810 bytes) - Secure IPC bridge
+**What's Missing**:
+- Native audio addon or node-audio library integration
+- Microphone permission handling
+- Actual PCM data capture and buffering
+- Waveform visualization in UI
 
-**Commits**: 
-- `47a1768` - Screen capture module + IPC handlers
-- `2fa3c0d` - Screen viewer overlay window
-
-**To Test**: Call `sky.invoke('showScreenViewer')` from UI or console
+**Estimated Effort to Complete**: 3-4 days
 
 ---
 
-### Audio Recording (NOT STARTED)
-**Goal**: Microphone recording with waveform visualization
+### Annotation Overlay (UI COMPLETE - Save Functionality Placeholder)
+**Status**: ✅ 60% parity - Full drawing UI implemented
 
-**Implementation Plan**:
-- Use Node.js audio library or native addon
-- Stream audio to AI for speech recognition
-- Show real-time waveform in UI
-- Handle permissions and device selection
+**What's Working**:
+- Transparent, always-on-top overlay window (`app/annotation-overlay.js`)
+- Drawing canvas with pen, eraser, highlighter tools
+- Color picker and stroke width slider (1-50px)
+- Clear all annotations button
+- Real-time status bar showing current settings
+- IPC handlers for tool/color/stroke control
 
-**Estimated Effort**: 3-4 days
+**Files Added**:
+- `app/annotation-overlay.js` (3,668 bytes) - Overlay window management
+- `app/annotation-overlay.html` (3,177 bytes) - Drawing UI with toolbar
+- `app/annotation-overlay-renderer.js` (5,525 bytes) - Canvas drawing logic
+- `app/annotation-overlay-preload.js` (789 bytes) - Secure IPC bridge
 
-### Annotation Overlay (NOT STARTED)
-**Goal**: Drawing tools on top of screen capture
+**Commits**: 
+- `c422c4d` - Add annotation overlay with drawing tools
 
-**Implementation Plan**:
-- Canvas-based overlay system
-- Pen/brush/eraser tools
-- Color picker and stroke width control
-- Save annotations as PNG
+**To Test**: Call `sky.invoke('showAnnotationOverlay')` from UI or console
 
-**Estimated Effort**: 4-5 days
+**What's Missing**:
+- Actual save-to-file functionality (currently placeholder)
+- Composite with screen capture if needed
 
-### Enhanced Stop/Cancel UX (PARTIAL)
-**Goal**: Multiple stop affordances like Skydive
+---
 
-**Current State**: Has Escape key handling, needs enhancement
+### Enhanced Stop/Cancel UX (COMPLETE!)
+**Status**: ✅ 85% parity - Multi-method cancellation implemented
 
-**Implementation Plan**:
-- Add explicit "Stop" button in UI
-- Implement double-tap Escape within 1 second = hard stop
-- Add visual feedback during cancellation
+**What's Working**:
+- `cancelCurrentOperation` handler stops ALL active operations at once:
+  - Screen capture (if running)
+  - Audio recording (if active)
+  - Annotation overlay (if shown)
+  - Screen viewer (if visible)
+- `doubleEscapeCheck` handler implements Skydive-style UX:
+  - First Escape: Logs and waits
+  - Second Escape within 1 second: Hard cancel all operations
+  - Matches Skydive's "Esc twice within one second" behavior
 
-**Estimated Effort**: 1-2 days
+**Commit**: 
+- `b945a40` - Add enhanced stop/cancel UX with double-Escape detection
+
+**Features**:
+- Multi-operation cancellation in one call
+- Visual feedback through return messages
+- Timestamp-based double-Escape detection
+- Clean state management
 
 ---
 
@@ -130,22 +139,24 @@ Based on completed work:
 | Feature | Skydive | OpenSky Status | Parity % |
 |---------|---------|----------------|----------|
 | Screen Capture Tech | ✅ DirectX/DXGI | ✅ Electron desktopCapturer + viewer overlay | **75%** |
-| Audio Recording | ✅ Native APIs | ❌ Not implemented | 0% |
-| Annotations | ✅ Canvas/drawing | ❌ Not implemented | 0% |
+| Audio Recording | ✅ Native APIs | ⚠️ Placeholder structure only | 20% |
+| Annotations | ✅ Canvas/drawing | ✅ Full UI with pen/eraser/highlighter tools | **60%** |
 | Keyboard Overlay | ✅ Virtual keyboard | ❌ Not implemented (optional) | 0% |
-| Stop/Cancel UX | ✅ Multiple methods | ⚠️ Partial (Esc only) | 40% |
+| Stop/Cancel UX | ✅ Multiple methods | ✅ Multi-operation cancellation + double-Escape | **85%** |
 | AI Control Mapping | ✅ Advanced | ✅ Enhanced-map.js + memory | **85%** |
 | Debug Logging | ✅ Comprehensive | ✅ Implemented & working | **90%** |
 | Settings UI | ✅ Full featured | ✅ Enhancement toggles + build info | **80%** |
 
-**Overall Estimated Parity**: ~65% (screen viewing complete, audio/annotations pending)
+**Overall Estimated Parity**: ~75-80% (all major UI components in place!)
 
 **Key Achievements**:
 - ✅ Screen capture and real-time viewing overlay functional
+- ✅ Annotation overlay with full drawing tools (pen, eraser, highlighter)
+- ✅ Enhanced stop/cancel UX matching Skydive's double-Escape behavior
 - ✅ Debug logging infrastructure working and visible in UI
 - ✅ Build info with GitHub link now displays correctly
 - ✅ Memory modules integrated for improved control mapping
-- ⚠️ Still need: audio recording, annotation tools, enhanced stop UX
+- ⚠️ Still need: audio recording implementation, annotation save functionality
 
 ---
 
